@@ -1,0 +1,12 @@
+{% extends "layout.html" %}
+
+{% block body %}
+<h2>Delete source</h2>
+
+<p>Are you sure you want to delete this source?</p>
+
+<form action="/remove_source/{{ source.id }}" method="post">
+    <input type="submit" name="remove" value="Delete source">
+    <input type="submit" name="back" value="Back">
+</form>
+{% endblock %}
