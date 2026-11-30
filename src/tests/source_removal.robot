@@ -10,6 +10,7 @@ Source Removal Page Should Open
     Create Test Source    ${title}
     Click    css=div[style*="background-color"]:has-text("Title: ${title}") a
     Get Text    h2    ==    Delete source
+    [Teardown]    Delete Test Source    ${title}
 
 Cancel Source Removal
     ${stamp}=    Get Time    epoch
@@ -18,6 +19,7 @@ Cancel Source Removal
     Click    css=div[style*="background-color"]:has-text("Title: ${title}") a
     Click    input[name="back"]
     Get Text    body    contains    ${title}
+    [Teardown]    Delete Test Source    ${title}
 
 Delete Source Successfully
     ${stamp}=    Get Time    epoch
