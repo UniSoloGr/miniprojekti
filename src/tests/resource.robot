@@ -21,3 +21,11 @@ Fill Required Fields
 
 Submit Form
     Click    button[type="submit"]
+
+Create Test Source
+    [Arguments]    ${title}
+    Go To    ${URL}/new_source
+    Fill Text    input[name="title"]    ${title}
+    Fill Text    input[name="author"]    Test Author
+    Fill Text    input[name="year"]    2024
+    Click    button[type="submit"]
