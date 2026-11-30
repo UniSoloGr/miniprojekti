@@ -12,3 +12,8 @@ def create_source(content):
     sql = text("INSERT INTO Sources (content) VALUES (:content)")
     db.session.execute(sql, { "content": content })
     db.session.commit()
+
+def delete_source(source_id):
+    sql = text("DELETE FROM Sources WHERE id = :id")
+    db.session.execute(sql, {"id": source_id})
+    db.session.commit()

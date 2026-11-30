@@ -1,5 +1,5 @@
 from flask import render_template, request, redirect, flash
-from repositories.source_repository import get_sources, create_source
+from repositories.source_repository import get_sources, create_source, delete_source
 from config import app
 from datetime import datetime
 
@@ -69,4 +69,24 @@ def add_source():
             content += f"{name.strip()}: {value.strip()}\n"
 
     create_source(content)
+    return redirect("/")
+
+
+@app.route("/source_removal/<int:source_id>")
+def source_removal(source_id):
+    sources = get_sources()
+    source = next((s for s in sources if s.id == source_id), None)
+
+    if source is None:
+        return "Source not found", 404
+
+    return render_template("source_removal.html", source=source)
+
+
+@app.route("/remove_source/<int:source_id>", methods=["POST"])
+def remove_source(source_id):
+    if "back" in request.form:
+        return redirect("/")
+
+    delete_source(source_id)
     return redirect("/")

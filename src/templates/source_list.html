@@ -3,6 +3,8 @@
         {% for name, value in source.fields %}
             <div><strong>{{ name }}:</strong> {{ value }}</div>
         {% endfor %}
+
+        <a href="/source_removal/{{ source.id }}">Delete</a>
     </div>
 {% else %}
     <p>No sources yet.</p>
