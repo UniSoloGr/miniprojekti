@@ -20,40 +20,65 @@ Add a new reference
 <form action="/add_source" method="post">
     <label for="reference_type">Reference type:</label>
     <select id="reference_type" name="reference_type">
-        <option value="book">Book</option>
-        <option value="article">Article</option>
+        <option value="book" {% if request.form.get('reference_type', 'book') == 'book' %}selected{% endif %}>Book</option>
+        <option value="article" {% if request.form.get('reference_type') == 'article' %}selected{% endif %}>Article</option>
+        <option value="article">Misc</option>
     </select>
 
     <br><br>
 
     <label for="title">Title:</label>
-    <input type="text" id="title" name="title">
+    <input type="text" id="title" name="title" value="{{ request.form.get('title', '') }}">
+    <span style="color: red;">*</span>
 
     <br><br>
 
     <label for="author">Author:</label>
-    <input type="text" id="author" name="author">
+    <input type="text" id="author" name="author" value="{{ request.form.get('author', '') }}">
+    <span style="color: red;">*</span>
 
     <br><br>
 
     <label for="year">Year:</label>
-    <input type="number" id="year" name="year">
+    <input type="number" id="year" name="year" value="{{ request.form.get('year', '') }}">
+    <span style="color: red;">*</span>
 
     <br><br>
 
     <label for="publisher">Publisher:</label>
-    <input type="text" id="publisher" name="publisher">
+    <input type="text" id="publisher" name="publisher" value="{{ request.form.get('publisher', '') }}">
 
     <br><br>
 
     <label for="isbn">ISBN:</label>
-    <input type="text" id="isbn" name="isbn">
+    <input type="text" id="isbn" name="isbn" value="{{ request.form.get('isbn', '') }}">
 
     <br><br>
 
     <h3>Additional fields</h3>
 
-    <div id="custom-fields"></div>
+    <div id="custom-fields">
+        {% set custom_field_names = request.form.getlist('custom_field_names[]') %}
+        {% set custom_field_values = request.form.getlist('custom_field_values[]') %}
+        {% for field_name in custom_field_names %}
+            <div class="custom-field">
+                <input type="text"
+                       name="custom_field_names[]"
+                       placeholder="Field name"
+                       value="{{ field_name }}"
+                       required>:
+
+                <input type="text"
+                       name="custom_field_values[]"
+                       value="{{ custom_field_values[loop.index0] if loop.index0 < custom_field_values|length else '' }}"
+                       required>
+
+                <button type="button" class="remove-field">
+                    Remove
+                </button>
+            </div>
+        {% endfor %}
+    </div>
 
     <button type="button" id="add-field">
         + Add custom field
@@ -69,8 +94,17 @@ Add a new reference
     const addButton = document.getElementById("add-field");
     const customFields = document.getElementById("custom-fields");
 
+    function bindRemoveButton(field) {
+        field.querySelector(".remove-field").addEventListener("click", function() {
+            field.remove();
+        });
+    }
+
+    customFields.querySelectorAll(".custom-field").forEach(bindRemoveButton);
+
     addButton.addEventListener("click", function() {
         const field = document.createElement("div");
+        field.className = "custom-field";
 
         field.innerHTML = `
             <input type="text"
@@ -88,9 +122,7 @@ Add a new reference
             </button>
         `;
 
-        field.querySelector(".remove-field").addEventListener("click", function() {
-            field.remove();
-        });
+        bindRemoveButton(field);
 
         customFields.appendChild(field);
     });
