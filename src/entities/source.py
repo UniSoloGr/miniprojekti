@@ -12,6 +12,10 @@ class Source:
             if ":" in line
             for name, value in [line.split(":", 1)]
         ]
-        
+    
+    @staticmethod
+    def format_content(source: list[tuple[str, str]]) -> str:
+        return "".join(f"{name}: {value}\n" for name, value in source)
+
     def __str__(self):
         return f"{self.content}"

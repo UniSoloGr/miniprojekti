@@ -20,6 +20,14 @@ class TestSource(unittest.TestCase):
             [("URL", "https://example.test/a:b")],
         )
 
+    def test_format_content_formats_field_value_pairs(self):
+        fields = [("Title", "A Study"), ("Author", "Ada Lovelace")]
+
+        self.assertEqual(
+            Source.format_content(fields),
+            "Title: A Study\nAuthor: Ada Lovelace\n",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
