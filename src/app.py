@@ -1,5 +1,6 @@
 from flask import render_template, request, redirect, flash
 from repositories.source_repository import get_sources, create_source, delete_source
+from file_explorer import select_file
 from config import app
 from datetime import datetime
 
@@ -69,6 +70,12 @@ def add_source():
             content += f"{name.strip()}: {value.strip()}\n"
 
     create_source(content)
+    return redirect("/")
+
+@app.route("/import_source", methods=["POST"])
+def import_source():
+    file_path = select_file() 
+    print(file_path)
     return redirect("/")
 
 
