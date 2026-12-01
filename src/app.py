@@ -1,8 +1,10 @@
 from flask import render_template, request, redirect, flash
 from repositories.source_repository import get_sources, create_source, delete_source
 from file_explorer import select_file
+from bibtex_parser import parse_bibtex_data, bibtex_entry_to_tuples
 from config import app
 from datetime import datetime
+from entities.source import Source
 
 @app.route("/")
 def index():
@@ -74,8 +76,17 @@ def add_source():
 
 @app.route("/import_source", methods=["POST"])
 def import_source():
-    file_path = select_file() 
-    print(file_path)
+    file_path = select_file()
+    if not file_path:
+        return redirect("/")
+
+    with open(file_path, encoding="utf-8") as file:
+        data = file.read()
+    parsed_data = parse_bibtex_data(data)
+    for entry in parsed_data:
+        fields = bibtex_entry_to_tuples(entry)
+        create_source(Source.format_content(fields))
+
     return redirect("/")
 
 
