@@ -89,6 +89,11 @@ Add a new reference
 
 </form>
 
+<form id="import-form" method="post" action="/import_source" enctype="multipart/form-data">
+  <input type="file" id="bibtex_file" name="bibtex_file" accept=".bib,.bibtex" multiple hidden>
+  <button type="button" id="import-bibtex-button">Import .bibtex</button>
+</form>
+
 
 <script>
     const addButton = document.getElementById("add-field");
@@ -125,6 +130,20 @@ Add a new reference
         bindRemoveButton(field);
 
         customFields.appendChild(field);
+    });
+
+    const importForm = document.getElementById("import-form");
+    const bibtexInput = document.getElementById("bibtex_file");
+    const importButton = document.getElementById("import-bibtex-button");
+
+    importButton.addEventListener("click", function() {
+        bibtexInput.click();
+    });
+
+    bibtexInput.addEventListener("change", function() {
+        if (bibtexInput.files.length > 0) {
+            importForm.submit();
+        }
     });
 </script>
 

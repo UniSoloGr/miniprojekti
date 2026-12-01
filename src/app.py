@@ -1,7 +1,9 @@
 from flask import render_template, request, redirect, flash
 from repositories.source_repository import get_sources, create_source, delete_source
+from bibtex_parser import parse_bibtex_data, bibtex_entry_to_tuples
 from config import app
 from datetime import datetime
+from entities.source import Source
 
 @app.route("/")
 def index():
@@ -77,6 +79,35 @@ def add_source():
             content += f"{name.strip()}: {value.strip()}\n"
 
     create_source(content)
+    return redirect("/")
+
+@app.route("/import_source", methods=["POST"])
+def import_source():
+    uploaded_files = [
+        file for file in request.files.getlist("bibtex_file")
+        if file and file.filename
+    ]
+    if not uploaded_files:
+        flash("No file selected")
+        return redirect("/new_source")
+
+    parsed_entries = []
+    try:
+        for uploaded_file in uploaded_files:
+            data = uploaded_file.read().decode("utf-8")
+            parsed_entries.extend(parse_bibtex_data(data))
+    except (UnicodeDecodeError, ValueError) as error:
+        flash(f"Invalid BibTeX file: {error}")
+        return redirect("/new_source")
+
+    if not parsed_entries:
+        flash("No BibTeX entries found in file")
+        return redirect("/new_source")
+
+    for entry in parsed_entries:
+        fields = bibtex_entry_to_tuples(entry)
+        create_source(Source.format_content(fields))
+
     return redirect("/")
 
 
