@@ -19,7 +19,19 @@ def source_view():
 
 @app.route("/new_source")
 def new():
-    return render_template("new_source.html")
+    return _render_new_source(request.form)
+
+
+def _render_new_source(form_data):
+    custom_fields = zip(
+        form_data.getlist("custom_field_names[]"),
+        form_data.getlist("custom_field_values[]"),
+    )
+    return render_template(
+        "new_source.html",
+        form_data=form_data,
+        custom_fields=custom_fields,
+    )
 
 @app.route("/add_source", methods=["POST"])
 def add_source():
@@ -33,9 +45,17 @@ def add_source():
     custom_names = request.form.getlist("custom_field_names[]")
     custom_values = request.form.getlist("custom_field_values[]")
 
-    if not title or not author:
-        flash("Title and author are required")
-        return redirect("/new_source")
+    if not title:
+        flash("Title has to be filled")
+        return _render_new_source(request.form)
+
+    if not author:
+        flash("Author has to be filled")
+        return _render_new_source(request.form)
+
+    if not year:
+        flash("Year has to be filled")
+        return _render_new_source(request.form)
 
     try:
         year_value = int(year)
@@ -44,15 +64,15 @@ def add_source():
 
         if year_value > current_year:
             flash("Year cannot be in the future")
-            return redirect("/new_source")
+            return _render_new_source(request.form)
 
         if year_value < 0:
             flash("Year cannot be a negative number")
-            return redirect("/new_source")
+            return _render_new_source(request.form)
 
     except ValueError:
         flash("Year must be a valid number")
-        return redirect("/new_source")
+        return _render_new_source(request.form)
     
     # Temporary representation
     content = (
