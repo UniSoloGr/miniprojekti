@@ -7,8 +7,29 @@
       content="width=device-width, initial-scale=1, shrink-to-fit=no"
     />
     <title>{% block title %}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   </head>
   <body>
+    <nav class="navbar">
+      <div class="nav-brand">BibTex Fetcher</div>
+      <form method="get" role="search" class="search-form">
+          <label for="search-input">Search sources</label>
+          <input
+            type="search"
+            id="search-input"
+            name="q"
+            placeholder="Search..."
+            required
+          />
+          <button type="submit">Search</button>
+      </form>
+
+      <ul class="nav-links">
+          <li><a href="/">Home</a></li>
+          <li><a href="/sources">Sources</a></li>
+          <li><a href="/new_source">Add reference</a></li>
+      </ul>
+    </nav>
     {% block body %}{% endblock %}
   </body>
 </html>
