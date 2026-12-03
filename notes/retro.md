@@ -9,3 +9,6 @@ Toisen viikon päätteeksi todettiin, että:
 - User Story:n tekijä määrittelee itse hyväksymiskriteerit mahdollisimman pian.
   Hyvää:
   - Työnjako on selkeä, tiimin jako onnistui hyvin, kaikille oli selvää mitä oli tehtävää.
+ 
+Kolmasen viikon päätteeksi todettiin, että:
+- Tarvitsemme vielä enemmän kommunikaatiota, enemmän tappamista (esim. Kamkuksella), yhteistyötä ja yhdessä työskentelyä sekä backlogin parempaa hoitamista.
