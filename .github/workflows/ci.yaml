@@ -37,8 +37,9 @@ jobs:
       - name: Run Robot tests
         run: bash run_robot_tests.sh
 
-      - name: Upload coverage reports to Codecov
+      - name: Coverage report
+        run: uv run coverage xml
+      - name: Coverage report to Codecov
         uses: codecov/codecov-action@v5
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
