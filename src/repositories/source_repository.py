@@ -17,3 +17,12 @@ def delete_source(source_id):
     sql = text("DELETE FROM Sources WHERE id = :id")
     db.session.execute(sql, {"id": source_id})
     db.session.commit()
+
+def update_source(source_id, content):
+    sql = text("""
+        UPDATE Sources
+        SET content = :content
+        WHERE id = :id
+    """)
+    db.session.execute(sql, {"id": source_id, "content": content})
+    db.session.commit()

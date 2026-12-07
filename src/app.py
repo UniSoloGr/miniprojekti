@@ -1,5 +1,5 @@
 from flask import render_template, request, redirect, flash
-from repositories.source_repository import get_sources, create_source, delete_source
+from repositories.source_repository import get_sources, create_source, delete_source, update_source
 from bibtex_parser import parse_bibtex_data, bibtex_entry_to_tuples
 from config import app
 from datetime import datetime
@@ -129,3 +129,72 @@ def remove_source(source_id):
 
     delete_source(source_id)
     return redirect("/")
+
+
+@app.route("/edit_source/<int:source_id>", methods=["GET", "POST"])
+def source_editing(source_id):
+    sources = get_sources()
+    source = next((s for s in sources if s.id == source_id), None)
+
+    if source is None:
+        return "Source not found", 404
+
+    if request.method == "POST":
+
+        if "back" in request.form:
+            return redirect("/")
+
+        reference_type = request.form.get("reference_type", "book")
+        title = request.form.get("title", "").strip()
+        author = request.form.get("author", "").strip()
+        year = request.form.get("year", "").strip()
+        publisher = request.form.get("publisher", "").strip()
+        isbn = request.form.get("isbn", "").strip()
+
+        custom_names = request.form.getlist("custom_field_names[]")
+        custom_values = request.form.getlist("custom_field_values[]")
+
+        if not title:
+            flash("Title must be filled")
+            return render_template("edit_source.html", source=source)
+
+        if not author:
+            flash("Author must be filled")
+            return render_template("edit_source.html", source=source)
+
+        if not year:
+            flash("Year must be filled")
+            return render_template("edit_source.html", source=source)
+
+        try:
+            year_value = int(year)
+            current_year = datetime.now().year
+
+            if year_value > current_year:
+                flash("Year cannot be in the future")
+                return render_template("edit_source.html", source=source)
+
+            if year_value < 0:
+                flash("Year cannot be a negative number")
+                return render_template("edit_source.html", source=source)
+
+        except ValueError:
+            flash("Year must be a valid number")
+            return render_template("edit_source.html", source=source)
+        content = (
+            f"Type: {reference_type}\n"
+            f"Title: {title}\n"
+            f"Author: {author}\n"
+            f"Year: {year}\n"
+            f"Publisher: {publisher}\n"
+            f"ISBN: {isbn}\n"
+        )
+
+        for name, value in zip(custom_names, custom_values):
+            if name.strip():
+                content += f"{name.strip()}: {value.strip()}\n"
+
+        update_source(source_id, content)
+        return redirect("/")
+
+    return render_template("edit_source.html", source=source)

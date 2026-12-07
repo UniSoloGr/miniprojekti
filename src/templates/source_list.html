@@ -5,7 +5,8 @@
         {% endfor %}
 
         <a href="/source_removal/{{ source.id }}">Delete</a>
-    </div>
+        <div><a href="/edit_source/{{ source.id }}">Edit source</a></div>
+
 {% else %}
     <p>No sources yet.</p>
 {% endfor %}
