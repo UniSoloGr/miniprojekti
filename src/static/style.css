@@ -169,3 +169,11 @@ h2 {
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+.filter-button {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 22px;
+    cursor: pointer;
+}

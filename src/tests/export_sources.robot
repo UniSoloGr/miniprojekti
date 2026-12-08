@@ -44,7 +44,7 @@ Export Selected Downloads BibTeX File With Selected Sources Only
 
     Should Be Equal    ${download.suggestedFilename}    references.bib
     ${content}=    Get File    ${download.saveAs}
-    Should Contain    ${content}    @book{author2024,
+    Should Contain    ${content}    @book{ExportSelected${stamp},
     Should Contain    ${content}    title = {${selected_title}}
     Should Not Contain    ${content}    ${unselected_title}
     Get Property    ${cb_selected}    checked    ==    ${True}

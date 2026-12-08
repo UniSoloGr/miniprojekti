@@ -8,7 +8,32 @@ import app as app_module
 from bibtex_parser import parse_bibtex_data, sources_to_bibtex
 from db_helper import setup_db
 from entities.source import Source
-from repositories.source_repository import create_source, get_sources
+from repositories.source_repository import SOURCE_COLUMNS, create_source, get_sources
+
+
+FIELD_BY_LABEL = {
+    label.casefold(): field for field, label in Source.FIELD_LABELS.items()
+}
+
+
+def _source_from_content(source_id, content):
+    values = {field: None for field in SOURCE_COLUMNS}
+    custom_fields = []
+    for name, value in Source.parse_content(content):
+        column = FIELD_BY_LABEL.get(name.casefold())
+        if column:
+            values[column] = value
+        else:
+            custom_fields.append((name, value))
+    return Source(source_id, values, custom_fields)
+
+
+def _create_source(content):
+    source = _source_from_content(None, content)
+    create_source(
+        {field: getattr(source, field) for field in SOURCE_COLUMNS},
+        source.custom_fields,
+    )
 
 
 @pytest.fixture
@@ -22,7 +47,7 @@ def client():
 
 
 def test_serializes_imported_source_and_separates_multiple_entries():
-    first = Source(
+    first = _source_from_content(
         1,
         "Type: book\n"
         "Citation key: knuth1984\n"
@@ -30,7 +55,7 @@ def test_serializes_imported_source_and_separates_multiple_entries():
         "title: The TeXbook\n"
         "year: 1984\n",
     )
-    second = Source(
+    second = _source_from_content(
         2,
         "Type: article\n"
         "Citation key: einstein1935\n"
@@ -42,8 +67,8 @@ def test_serializes_imported_source_and_separates_multiple_entries():
     single_output = sources_to_bibtex([first])
     assert single_output == (
         "@book{knuth1984,\n"
-        "  author = {Knuth, Donald E.},\n"
         "  title = {The TeXbook},\n"
+        "  author = {Knuth, Donald E.},\n"
         "  year = {1984}\n"
         "}\n"
     )
@@ -51,13 +76,13 @@ def test_serializes_imported_source_and_separates_multiple_entries():
     multi_output = sources_to_bibtex([first, second])
     assert multi_output == (
         "@book{knuth1984,\n"
-        "  author = {Knuth, Donald E.},\n"
         "  title = {The TeXbook},\n"
+        "  author = {Knuth, Donald E.},\n"
         "  year = {1984}\n"
         "}\n\n"
         "@article{einstein1935,\n"
-        "  author = {Einstein, A.},\n"
         "  title = {EPR Paradox},\n"
+        "  author = {Einstein, A.},\n"
         "  year = {1935}\n"
         "}\n"
     )
@@ -66,15 +91,15 @@ def test_serializes_imported_source_and_separates_multiple_entries():
 
 
 def test_entry_type_sanitization_and_misc_fallback():
-    sanitized = Source(
+    sanitized = _source_from_content(
         1,
         "type: Book!\ncitation key: k1\ntitle: Clean Code\n",
     )
-    missing_type = Source(
+    missing_type = _source_from_content(
         2,
         "Citation key: k2\ntitle: No Type\n",
     )
-    empty_after_sanitization = Source(
+    empty_after_sanitization = _source_from_content(
         3,
         "Type: ---!!!\nCitation key: k3\ntitle: Symbols Only\n",
     )
@@ -85,7 +110,7 @@ def test_entry_type_sanitization_and_misc_fallback():
 
 
 def test_existing_citation_key_sanitization():
-    source = Source(
+    source = _source_from_content(
         1,
         'Type: article\ncitation key:  my, key{1}="test" \ntitle: Paper\n',
     )
@@ -98,7 +123,7 @@ def test_existing_citation_key_sanitization():
 
 
 def test_blank_fields_omitted_and_field_names_normalized_and_deduped():
-    source = Source(
+    source = _source_from_content(
         1,
         "Type: book\n"
         "Citation key: ref1\n"
@@ -121,13 +146,13 @@ def test_blank_fields_omitted_and_field_names_normalized_and_deduped():
 
 
 def test_autogenerates_citation_keys_from_author_and_year():
-    first_last = Source(1, "Type: book\nAuthor: Robert C. Martin\nYear: 2008\nTitle: Clean Code\n")
-    last_first = Source(2, "Type: book\nAuthor: Knuth, Donald E.\nYear: 1984\nTitle: The TeXbook\n")
-    multi_author = Source(
+    first_last = _source_from_content(1, "Type: book\nAuthor: Robert C. Martin\nYear: 2008\nTitle: Clean Code\n")
+    last_first = _source_from_content(2, "Type: book\nAuthor: Knuth, Donald E.\nYear: 1984\nTitle: The TeXbook\n")
+    multi_author = _source_from_content(
         3,
         "Type: article\nAuthor: Mäkinen, J. AND Nieminen, K.\nYear: (2021)\nTitle: Paper\n",
     )
-    no_year = Source(4, "Type: misc\nAuthor: Ada Lovelace\nTitle: Notes\n")
+    no_year = _source_from_content(4, "Type: misc\nAuthor: Ada Lovelace\nTitle: Notes\n")
 
     entries = parse_bibtex_data(
         sources_to_bibtex([first_last, last_first, multi_author, no_year])
@@ -141,18 +166,18 @@ def test_autogenerates_citation_keys_from_author_and_year():
 
 
 def test_fallback_citation_key_when_author_missing_or_unusable():
-    no_author = Source(7, "Type: misc\nYear: 2020\nTitle: Anonymous\n")
-    symbol_author = Source(8, "Type: misc\nAuthor: ---\nYear: 2020\nTitle: Symbols\n")
+    no_author = _source_from_content(7, "Type: misc\nYear: 2020\nTitle: Anonymous\n")
+    symbol_author = _source_from_content(8, "Type: misc\nAuthor: ---\nYear: 2020\nTitle: Symbols\n")
 
     entries = parse_bibtex_data(sources_to_bibtex([no_author, symbol_author]))
     assert [entry["citation_key"] for entry in entries] == ["source7", "source8"]
 
 
 def test_deduplicates_citation_keys_across_export():
-    s1 = Source(1, "Type: book\nAuthor: Robert Martin\nYear: 2008\nTitle: Book 1\n")
-    s2 = Source(2, "Type: book\nAuthor: Robert Martin\nYear: 2008\nTitle: Book 2\n")
-    s3 = Source(3, "Type: book\nCitation key: martin2008\nTitle: Book 3\n")
-    s4 = Source(4, "Type: book\nCitation key: Martin2008_2\nTitle: Book 4\n")
+    s1 = _source_from_content(1, "Type: book\nAuthor: Robert Martin\nYear: 2008\nTitle: Book 1\n")
+    s2 = _source_from_content(2, "Type: book\nAuthor: Robert Martin\nYear: 2008\nTitle: Book 2\n")
+    s3 = _source_from_content(3, "Type: book\nCitation key: martin2008\nTitle: Book 3\n")
+    s4 = _source_from_content(4, "Type: book\nCitation key: Martin2008_2\nTitle: Book 4\n")
 
     entries = parse_bibtex_data(sources_to_bibtex([s1, s2, s3, s4]))
     assert [entry["citation_key"] for entry in entries] == [
@@ -164,7 +189,7 @@ def test_deduplicates_citation_keys_across_export():
 
 
 def test_value_escaping_and_round_trip_with_braces_and_newlines():
-    source = Source(
+    source = _source_from_content(
         10,
         "Type: article\n"
         "Citation key: rt2026\n"
@@ -188,8 +213,8 @@ def test_value_escaping_and_round_trip_with_braces_and_newlines():
 
 
 def test_export_sources_single_selected_source(client):
-    create_source("Type: book\nCitation key: b1\nTitle: First Book\nAuthor: Alice\nYear: 2020\n")
-    create_source("Type: book\nCitation key: b2\nTitle: Second Book\nAuthor: Bob\nYear: 2021\n")
+    _create_source("Type: book\nCitation key: b1\nTitle: First Book\nAuthor: Alice\nYear: 2020\n")
+    _create_source("Type: book\nCitation key: b2\nTitle: Second Book\nAuthor: Bob\nYear: 2021\n")
     sources = get_sources()
 
     response = client.post("/export_sources", data={"source_ids": [str(sources[0].id)]})
@@ -205,9 +230,9 @@ def test_export_sources_single_selected_source(client):
 
 
 def test_export_sources_multiple_selected_preserves_order_and_omits_unselected(client):
-    create_source("Type: book\nCitation key: s1\nTitle: Source 1\n")
-    create_source("Type: book\nCitation key: s2\nTitle: Source 2\n")
-    create_source("Type: book\nCitation key: s3\nTitle: Source 3\n")
+    _create_source("Type: book\nCitation key: s1\nTitle: Source 1\n")
+    _create_source("Type: book\nCitation key: s2\nTitle: Source 2\n")
+    _create_source("Type: book\nCitation key: s3\nTitle: Source 3\n")
     sources = get_sources()
 
     response = client.post(
@@ -221,8 +246,8 @@ def test_export_sources_multiple_selected_preserves_order_and_omits_unselected(c
 
 
 def test_export_sources_mixed_valid_duplicate_malformed_and_nonexistent(client):
-    create_source("Type: article\nCitation key: valid1\nTitle: Valid 1\n")
-    create_source("Type: article\nCitation key: valid2\nTitle: Valid 2\n")
+    _create_source("Type: article\nCitation key: valid1\nTitle: Valid 1\n")
+    _create_source("Type: article\nCitation key: valid2\nTitle: Valid 2\n")
     sources = get_sources()
 
     response = client.post(
@@ -253,7 +278,7 @@ def test_export_sources_mixed_valid_duplicate_malformed_and_nonexistent(client):
     ],
 )
 def test_export_sources_redirects_on_empty_or_invalid_selection(client, payload):
-    create_source("Type: book\nCitation key: keep\nTitle: Keep\n")
+    _create_source("Type: book\nCitation key: keep\nTitle: Keep\n")
 
     response = client.post("/export_sources", data=payload)
 

@@ -6,7 +6,17 @@ os.environ.setdefault("SECRET_KEY", "test-secret-key")
 import pytest
 import app as app_module
 from db_helper import setup_db
-from repositories.source_repository import create_source, delete_sources, get_sources
+from entities.source import Source
+from repositories.source_repository import create_source as persist_source
+from repositories.source_repository import delete_sources, get_sources
+
+
+def create_source(content):
+    title = next(
+        (value.strip() for name, value in Source.parse_content(content) if name.lower() == "title"),
+        None,
+    )
+    persist_source({"reference_type": "book", "title": title})
 
 
 @pytest.fixture
@@ -31,7 +41,7 @@ def test_delete_sources_removes_selected_ids_and_preserves_unselected(db_ctx):
     remaining = get_sources()
     assert len(remaining) == 1
     assert remaining[0].id == sources[1].id
-    assert remaining[0].content == "Title: Source 2\n"
+    assert remaining[0].title == "Source 2"
 
 
 def test_delete_sources_empty_list_is_noop(db_ctx):

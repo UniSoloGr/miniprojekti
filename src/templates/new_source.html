@@ -20,10 +20,13 @@ Add a new reference
 <form action="/add_source" method="post" class="new-source-form">
     <div class="new-source-fields">
     <label for="reference_type">Reference type:</label>
-        <select id="reference_type" name="reference_type">
+        <select id="reference_type" name="reference_type" required>
             <option value="book" {% if request.form.get('reference_type', 'book') == 'book' %}selected{% endif %}>Book</option>
             <option value="article" {% if request.form.get('reference_type') == 'article' %}selected{% endif %}>Article</option>
-            <option value="article">Misc</option>
+            <option value="inproceedings" {% if request.form.get('reference_type') == 'inproceedings' %}selected{% endif %}>Conference paper</option>
+            <option value="incollection" {% if request.form.get('reference_type') == 'incollection' %}selected{% endif %}>Book chapter</option>
+            <option value="phdthesis" {% if request.form.get('reference_type') == 'phdthesis' %}selected{% endif %}>Doctoral thesis</option>
+            <option value="misc" {% if request.form.get('reference_type') == 'misc' %}selected{% endif %}>Misc</option>
         </select>
     </div>
     <br><br>
@@ -51,17 +54,56 @@ Add a new reference
         <br><br>
 
     <div class="form-field">
-        <label for="publisher">Publisher:</label>
-        <input type="text" id="publisher" name="publisher" value="{{ request.form.get('publisher', '') }}">
-    </div>
-
-        <br><br>
-
-    <div class="form-field">
-        <label for="isbn">ISBN:</label>
-        <input type="text" id="isbn" name="isbn" value="{{ request.form.get('isbn', '') }}">
+        <label for="citation_key">Citation key:</label>
+        <input type="text" id="citation_key" name="citation_key"
+               value="{{ request.form.get('citation_key', '') }}">
+        <span style="color: red;">*</span>
     </div>
         <br><br>
+
+    {% set optional_fields = [
+        ('publisher', 'Publisher', 'book inproceedings incollection misc'),
+        ('isbn', 'ISBN', 'book misc'),
+        ('journal', 'Journal', 'article misc'),
+        ('volume', 'Volume', 'article inproceedings incollection misc'),
+        ('number', 'Number', 'article inproceedings incollection misc'),
+        ('pages', 'Pages', 'article inproceedings incollection misc'),
+        ('doi', 'DOI', 'article inproceedings incollection phdthesis misc'),
+        ('url', 'URL', 'article inproceedings incollection phdthesis misc')
+    ] %}
+    {% for field, label, reference_types in optional_fields %}
+        <div class="form-field typed-field removable-field"
+             data-field="{{ field }}"
+             data-reference-types="{{ reference_types }}">
+            <label for="{{ field }}">{{ label }}:</label>
+            <input type="text" id="{{ field }}" name="{{ field }}"
+                   value="{{ request.form.get(field, '') }}">
+            <button type="button" class="remove-field">Remove</button>
+            <br><br>
+        </div>
+    {% endfor %}
+
+    {% set type_specific_fields = [
+        ('booktitle', 'Book or proceedings title', 'inproceedings incollection'),
+        ('editor', 'Editor', 'inproceedings incollection'),
+        ('series', 'Series', 'inproceedings incollection'),
+        ('address', 'Address', 'inproceedings incollection phdthesis'),
+        ('month', 'Month', 'inproceedings incollection phdthesis'),
+        ('chapter', 'Chapter', 'incollection'),
+        ('school', 'School', 'phdthesis'),
+        ('thesis_type', 'Thesis type', 'phdthesis')
+    ] %}
+    {% for field, label, reference_types in type_specific_fields %}
+        <div class="form-field typed-field removable-field"
+             data-field="type_field_{{ field }}"
+             data-reference-types="{{ reference_types }}">
+            <label for="type_field_{{ field }}">{{ label }}:</label>
+            <input type="text" id="type_field_{{ field }}" name="type_field_{{ field }}"
+                   value="{{ request.form.get('type_field_' ~ field, '') }}">
+            <button type="button" class="remove-field">Remove</button>
+            <br><br>
+        </div>
+    {% endfor %}
 
         <h3>Additional fields</h3>
 
@@ -116,6 +158,18 @@ Add a new reference
     }
 
     customFields.querySelectorAll(".custom-field").forEach(bindRemoveButton);
+    document.querySelectorAll(".removable-field").forEach(bindRemoveButton);
+
+    function updateTypeFields() {
+        const selectedType = document.getElementById("reference_type").value;
+        document.querySelectorAll(".typed-field").forEach(function(field) {
+            const types = field.dataset.referenceTypes.split(" ");
+            field.hidden = !types.includes(selectedType);
+        });
+    }
+
+    document.getElementById("reference_type").addEventListener("change", updateTypeFields);
+    updateTypeFields();
 
     addButton.addEventListener("click", function() {
         const field = document.createElement("div");
