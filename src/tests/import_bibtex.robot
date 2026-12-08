@@ -25,5 +25,5 @@ Cleanup Imported Source
     [Arguments]    ${title}    ${bib_path}
     Remove File    ${bib_path}
     Go To    ${URL}
-    Click    css=div[style*="background-color"]:has-text("${title}") a
+    Click    css=div[style*="background-color"]:has-text("${title}") a:has-text("Delete")
     Click    input[name="remove"]
