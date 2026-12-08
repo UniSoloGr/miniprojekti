@@ -1,9 +1,45 @@
 from flask import render_template, request, redirect, flash
 from repositories.source_repository import get_sources, create_source, delete_source
-from bibtex_parser import parse_bibtex_data, bibtex_entry_to_tuples
-from config import app
+from bibtex_parser import parse_bibtex_data
+from config import app, db
 from datetime import datetime
-from entities.source import Source
+from sqlalchemy.exc import IntegrityError
+
+SOURCE_FIELDS = (
+    "citation_key",
+    "title",
+    "author",
+    "year",
+    "publisher",
+    "isbn",
+    "journal",
+    "volume",
+    "number",
+    "pages",
+    "doi",
+    "url",
+)
+
+OPTIONAL_FIELDS = tuple(
+    field for field in SOURCE_FIELDS if field not in {"title", "author", "year"}
+)
+
+OPTIONAL_FIELDS_BY_TYPE = {
+    "book": ("citation_key", "publisher", "isbn"),
+    "article": ("citation_key", "journal", "volume", "number", "pages", "doi", "url"),
+    "misc": OPTIONAL_FIELDS,
+    "inproceedings": ("citation_key", "publisher", "volume", "number", "pages", "doi", "url"),
+    "incollection": ("citation_key", "publisher", "volume", "number", "pages", "doi", "url"),
+    "phdthesis": ("citation_key", "doi", "url"),
+}
+
+FORM_CUSTOM_FIELDS_BY_TYPE = {
+    "inproceedings": ("booktitle", "editor", "series", "address", "month"),
+    "incollection": ("booktitle", "editor", "chapter", "series", "address", "month"),
+    "phdthesis": ("school", "thesis_type", "address", "month"),
+}
+
+BIBTEX_STANDARD_FIELDS = set(SOURCE_FIELDS)
 
 @app.route("/")
 def index():
@@ -32,11 +68,13 @@ def invalid_source_form(message):
 @app.route("/add_source", methods=["POST"])
 def add_source():
     reference_type = request.form.get("reference_type", "book")
+    if reference_type not in OPTIONAL_FIELDS_BY_TYPE:
+        return invalid_source_form("Reference type is not valid")
+
     title = request.form.get("title", "").strip()
     author = request.form.get("author", "").strip()
     year = request.form.get("year", "").strip()
-    publisher = request.form.get("publisher", "").strip()
-    isbn = request.form.get("isbn", "").strip()
+    citation_key = request.form.get("citation_key", "").strip()
 
     custom_names = request.form.getlist("custom_field_names[]")
     custom_values = request.form.getlist("custom_field_values[]")
@@ -49,6 +87,9 @@ def add_source():
 
     if not year:
         return invalid_source_form("Year must be filled")
+
+    if not citation_key:
+        return invalid_source_form("Citation key must be filled")
 
     try:
         year_value = int(year)
@@ -63,22 +104,35 @@ def add_source():
 
     except ValueError:
         return invalid_source_form("Year must be a valid number")
-    
-    # Temporary representation
-    content = (
-        f"Type: {reference_type}\n"
-        f"Title: {title}\n"
-        f"Author: {author}\n"
-        f"Year: {year}\n"
-        f"Publisher: {publisher}\n"
-        f"ISBN: {isbn}\n"
-    )
+
+    values = {
+        "reference_type": reference_type,
+        "title": title,
+        "author": author,
+        "year": year_value,
+        "citation_key": citation_key,
+    }
+    for field in OPTIONAL_FIELDS_BY_TYPE[reference_type]:
+        value = request.form.get(field, "").strip()
+        if value:
+            values[field] = value
+
+    custom_fields = []
+    for field in FORM_CUSTOM_FIELDS_BY_TYPE.get(reference_type, ()):
+        value = request.form.get(f"type_field_{field}", "").strip()
+        if value:
+            custom_fields.append((field, value))
 
     for name, value in zip(custom_names, custom_values):
         if name.strip():
-            content += f"{name.strip()}: {value.strip()}\n"
+            custom_fields.append((name.strip(), value.strip()))
 
-    create_source(content)
+    try:
+        create_source(values, custom_fields)
+    except IntegrityError:
+        db.session.rollback()
+        return invalid_source_form("Citation key must be unique")
+
     return redirect("/")
 
 @app.route("/import_source", methods=["POST"])
@@ -104,9 +158,45 @@ def import_source():
         flash("No BibTeX entries found in file")
         return redirect("/new_source")
 
-    for entry in parsed_entries:
-        fields = bibtex_entry_to_tuples(entry)
-        create_source(Source.format_content(fields))
+    parsed_sources = []
+    try:
+        for entry in parsed_entries:
+            entry_type = entry["entry_type"].lower()
+            reference_type = entry_type if entry_type in OPTIONAL_FIELDS_BY_TYPE else "misc"
+            entry_fields = entry["fields"]
+            values = {
+                "reference_type": reference_type,
+                "citation_key": entry["citation_key"],
+            }
+            custom_fields = []
+
+            for name, value in entry_fields.items():
+                if name == "type" and reference_type == "phdthesis":
+                    custom_fields.append(("thesis_type", value))
+                    continue
+                if name in BIBTEX_STANDARD_FIELDS:
+                    if name == "year":
+                        try:
+                            values[name] = int(value)
+                        except ValueError as error:
+                            message = f"Invalid year in BibTeX entry {entry['citation_key']}"
+                            raise ValueError(message) from error
+                    else:
+                        values[name] = value
+                else:
+                    custom_fields.append((name, value))
+            parsed_sources.append((values, custom_fields))
+    except ValueError as error:
+        flash(f"Invalid BibTeX file: {error}")
+        return redirect("/new_source")
+
+    for values, custom_fields in parsed_sources:
+        try:
+            create_source(values, custom_fields)
+        except IntegrityError:
+            db.session.rollback()
+            flash(f"Citation key {values['citation_key']} already exists")
+            return redirect("/new_source")
 
     return redirect("/")
 

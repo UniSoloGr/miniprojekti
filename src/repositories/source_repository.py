@@ -3,15 +3,64 @@ from sqlalchemy import text
 
 from entities.source import Source
 
-def get_sources():
-    result = db.session.execute(text("SELECT id, content FROM Sources"))
-    sources = result.fetchall()
-    return [Source(source[0], source[1]) for source in sources]
+SOURCE_COLUMNS = (
+    "reference_type",
+    "citation_key",
+    "title",
+    "author",
+    "year",
+    "publisher",
+    "isbn",
+    "journal",
+    "volume",
+    "number",
+    "pages",
+    "doi",
+    "url",
+)
 
-def create_source(content):
-    sql = text("INSERT INTO Sources (content) VALUES (:content)")
-    db.session.execute(sql, { "content": content })
+
+def get_sources():
+    columns = ", ".join(SOURCE_COLUMNS)
+    rows = db.session.execute(text(f"SELECT id, {columns} FROM Sources")).mappings().all()
+    custom_fields = {}
+
+    for row in db.session.execute(
+        text("SELECT source_id, field_name, field_value FROM SourceCustomFields ORDER BY id")
+    ):
+        custom_fields.setdefault(row.source_id, []).append((row.field_name, row.field_value))
+
+    sources = []
+    for row in rows:
+        values = {column: row[column] for column in SOURCE_COLUMNS}
+        sources.append(Source(row["id"], values, custom_fields.get(row["id"], ())))
+    return sources
+
+
+def create_source(values, custom_fields=()):
+    values = {column: values.get(column) for column in SOURCE_COLUMNS}
+    columns = ", ".join(SOURCE_COLUMNS)
+    parameters = ", ".join(f":{column}" for column in SOURCE_COLUMNS)
+    result = db.session.execute(
+        text(f"INSERT INTO Sources ({columns}) VALUES ({parameters})"),
+        values,
+    )
+    source_id = result.lastrowid
+
+    if custom_fields:
+        db.session.execute(
+            text(
+                "INSERT INTO SourceCustomFields (source_id, field_name, field_value) "
+                "VALUES (:source_id, :field_name, :field_value)"
+            ),
+            [
+                {"source_id": source_id, "field_name": name, "field_value": value}
+                for name, value in custom_fields
+            ],
+        )
+
     db.session.commit()
+
 
 def delete_source(source_id):
     sql = text("DELETE FROM Sources WHERE id = :id")

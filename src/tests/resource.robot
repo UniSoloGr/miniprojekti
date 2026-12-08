@@ -18,6 +18,7 @@ Fill Required Fields
     Fill Text    input[name="title"]    ${title}
     Fill Text    input[name="author"]    ${author}
     Fill Text    input[name="year"]    ${year}
+    Fill Text    input[name="citation_key"]    form-validation-key
 
 Submit Form
     Click    form[action="/add_source"] button[type="submit"]
@@ -28,6 +29,7 @@ Create Test Source
     Fill Text    input[name="title"]    ${title}
     Fill Text    input[name="author"]    Test Author
     Fill Text    input[name="year"]    2024
+    Fill Text    input[name="citation_key"]    ${title}
     Click    form[action="/add_source"] button[type="submit"]
 
 Delete Test Source
