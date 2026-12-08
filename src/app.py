@@ -1,6 +1,6 @@
-from flask import render_template, request, redirect, flash
-from repositories.source_repository import get_sources, create_source, delete_source
-from bibtex_parser import parse_bibtex_data
+from flask import Response, render_template, request, redirect, flash
+from repositories.source_repository import get_sources, create_source, delete_source, delete_sources
+from bibtex_parser import parse_bibtex_data, sources_to_bibtex
 from config import app, db
 from datetime import datetime
 from sqlalchemy.exc import IntegrityError
@@ -219,3 +219,63 @@ def remove_source(source_id):
 
     delete_source(source_id)
     return redirect("/")
+
+
+def _parse_source_ids(raw_ids: list[str]) -> list[int]:
+    """Parse unique integer source IDs from form input, ignoring invalid values."""
+    parsed_ids: list[int] = []
+    seen: set[int] = set()
+    for raw_id in raw_ids:
+        try:
+            source_id = int(raw_id)
+        except (TypeError, ValueError):
+            continue
+        if source_id not in seen:
+            seen.add(source_id)
+            parsed_ids.append(source_id)
+    return parsed_ids
+
+
+@app.route("/bulk_source_removal", methods=["POST"])
+def bulk_source_removal():
+    parsed_ids = _parse_source_ids(request.form.getlist("source_ids"))
+    existing_ids = {source.id for source in get_sources()}
+    valid_ids = [source_id for source_id in parsed_ids if source_id in existing_ids]
+
+    if not valid_ids:
+        return redirect("/")
+
+    return render_template("bulk_source_removal.html", source_ids=valid_ids)
+
+
+@app.route("/remove_sources", methods=["POST"])
+def remove_sources():
+    if "back" in request.form:
+        return redirect("/")
+
+    source_ids = _parse_source_ids(request.form.getlist("source_ids"))
+    if source_ids:
+        delete_sources(source_ids)
+
+    return redirect("/")
+
+
+@app.route("/export_sources", methods=["POST"])
+def export_sources():
+    parsed_ids = _parse_source_ids(request.form.getlist("source_ids"))
+    sources_by_id = {source.id: source for source in get_sources()}
+    selected_sources = [
+        sources_by_id[source_id]
+        for source_id in parsed_ids
+        if source_id in sources_by_id
+    ]
+
+    if not selected_sources:
+        return redirect("/")
+
+    bibtex_content = sources_to_bibtex(selected_sources)
+    return Response(
+        bibtex_content,
+        content_type="application/x-bibtex; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="references.bib"'},
+    )

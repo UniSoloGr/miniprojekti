@@ -8,10 +8,12 @@
     />
     <title>{% block title %}{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
   </head>
   <body>
     <nav class="navbar">
-      <div class="nav-brand">BibTex Fetcher</div>
+      <div class="nav-brand">BibTeX Vault</div>
       <form method="get" role="search" class="search-form">
           <label for="search-input">Search sources</label>
           <input
@@ -21,6 +23,9 @@
             placeholder="Search..."
             required
           />
+          <button type="button" class="filter-button" aria-label="Filter">
+              <i class="bi bi-funnel"></i>
+          </button>
           <button type="submit">Search</button>
       </form>
 
