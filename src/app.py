@@ -1,5 +1,5 @@
 from flask import Response, render_template, request, redirect, flash
-from repositories.source_repository import get_sources, create_source, delete_source, delete_sources
+from repositories.source_repository import get_sources, create_source, delete_source, delete_sources, update_source
 from bibtex_parser import parse_bibtex_data, sources_to_bibtex
 from config import app, db
 from datetime import datetime
@@ -279,3 +279,80 @@ def export_sources():
         content_type="application/x-bibtex; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="references.bib"'},
     )
+
+@app.route("/edit_source/<int:source_id>", methods=["GET", "POST"])
+def source_editing(source_id):
+    sources = get_sources()
+    source = next((s for s in sources if s.id == source_id), None)
+
+    if source is None:
+        return "Source not found", 404
+
+    if request.method == "POST":
+        if "back" in request.form:
+            return redirect("/")
+
+        reference_type = request.form.get("reference_type", "").strip()
+        title = request.form.get("title", "").strip()
+        author = request.form.get("author", "").strip()
+        year = request.form.get("year", "").strip()
+        citation_key = request.form.get("citation_key", "").strip()
+
+        if reference_type not in OPTIONAL_FIELDS_BY_TYPE:
+            flash("Invalid reference type")
+            return render_template("edit_source.html", source=source)
+
+        if not title or not author or not year or not citation_key:
+            flash("Title, author, year and citation key must be filled")
+            return render_template("edit_source.html", source=source)
+
+        try:
+            year_value = int(year)
+            if year_value > datetime.now().year:
+                flash("Year cannot be in the future")
+                return render_template("edit_source.html", source=source)
+            if year_value < 0:
+                flash("Year cannot be negative")
+                return render_template("edit_source.html", source=source)
+        except ValueError:
+            flash("Year must be a valid number")
+            return render_template("edit_source.html", source=source)
+
+        values = {
+            "reference_type": reference_type,
+            "citation_key": citation_key,
+            "title": title,
+            "author": author,
+            "year": year_value,
+        }
+
+        for field in OPTIONAL_FIELDS_BY_TYPE[reference_type]:
+            if field != "citation_key":
+                values[field] = request.form.get(field, "").strip() or None
+
+        custom_fields = []
+
+        for field in FORM_CUSTOM_FIELDS_BY_TYPE.get(reference_type, ()):
+            value = request.form.get(f"type_field_{field}", "").strip()
+            if value:
+                custom_fields.append((field, value))
+
+        custom_names = request.form.getlist("custom_field_names[]")
+        custom_values = request.form.getlist("custom_field_values[]")
+
+        for name, value in zip(custom_names, custom_values):
+            name = name.strip()
+            value = value.strip()
+            if name and value:
+                custom_fields.append((name, value))
+
+        try:
+            update_source(source_id, values, custom_fields)
+            flash("Reference updated successfully")
+            return redirect("/")
+        except IntegrityError:
+            db.session.rollback()
+            flash("Citation key already exists")
+            return render_template("edit_source.html", source=source)
+
+    return render_template("edit_source.html", source=source)

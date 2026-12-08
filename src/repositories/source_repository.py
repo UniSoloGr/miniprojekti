@@ -76,3 +76,40 @@ def delete_sources(source_ids: list[int]) -> None:
     )
     db.session.execute(sql, {"ids": list(source_ids)})
     db.session.commit()
+
+
+def update_source(source_id, values, custom_fields=()):
+    values = {column: values.get(column) for column in SOURCE_COLUMNS}
+
+    assignments = ", ".join(
+        f"{column} = :{column}" for column in SOURCE_COLUMNS
+    )
+
+    db.session.execute(
+        text(f"UPDATE Sources SET {assignments} WHERE id = :id"),
+        {**values, "id": source_id},
+    )
+
+    db.session.execute(
+        text("DELETE FROM SourceCustomFields WHERE source_id = :id"),
+        {"id": source_id},
+    )
+
+    if custom_fields:
+        db.session.execute(
+            text(
+                "INSERT INTO SourceCustomFields "
+                "(source_id, field_name, field_value) "
+                "VALUES (:source_id, :field_name, :field_value)"
+            ),
+            [
+                {
+                    "source_id": source_id,
+                    "field_name": name,
+                    "field_value": value,
+                }
+                for name, value in custom_fields
+            ],
+        )
+
+    db.session.commit()
