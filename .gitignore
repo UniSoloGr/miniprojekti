@@ -14,3 +14,5 @@ secret.env
 playwright-log.txt
 ref/
 tmp/
+
+**coverage**

@@ -14,6 +14,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "coverage>=7.18.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "robotframework>=7.5.1",
     "robotframework-browser>=21.0.0",
 ]

@@ -8,7 +8,6 @@ Reject Future Year
     ${current_year}=    Evaluate    datetime.datetime.now().year    modules=datetime
     ${future_year}=    Evaluate    ${current_year} + 1
     Fill Required Fields    Test Source    Test Author    ${future_year}
-    Select Options By    select#reference_type    value    article
     Fill Text    input[name="publisher"]    Test Publisher
     Fill Text    input[name="isbn"]    Test ISBN
     Click    button#add-field
@@ -24,7 +23,7 @@ Reject Future Year
     ${isbn}=    Get Property    input[name="isbn"]    value
     ${custom_name}=    Get Property    input[name="custom_field_names[]"]    value
     ${custom_value}=    Get Property    input[name="custom_field_values[]"]    value
-    Should Be Equal    ${reference_type}    article
+    Should Be Equal    ${reference_type}    book
     Should Be Equal    ${title}    Test Source
     Should Be Equal    ${author}    Test Author
     Should Be Equal As Strings    ${year}    ${future_year}

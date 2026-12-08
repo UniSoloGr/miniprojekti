@@ -1,4 +1,5 @@
 # miniprojekti
+[![codecov](https://codecov.io/github/UniSoloGr/miniprojekti/graph/badge.svg?token=B1IYAJK0ML)](https://codecov.io/github/UniSoloGr/miniprojekti)
 
 OKD-kluster:
 https://route-ohjelmistotuotanto-lahiopetus-2026-19.ext.okd-cs-test-0.k8s.cs.helsinki.fi/

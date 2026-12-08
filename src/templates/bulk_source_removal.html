@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+
+{% block body %}
+<h2>Delete sources</h2>
+
+<p>Are you sure you want to delete {{ source_ids|length }} {{ "source" if source_ids|length == 1 else "sources" }}?</p>
+
+<form action="/remove_sources" method="post">
+    {% for source_id in source_ids %}
+        <input type="hidden" name="source_ids" value="{{ source_id }}">
+    {% endfor %}
+    <input type="submit" name="remove" value="Delete selected">
+    <input type="submit" name="back" value="Back">
+</form>
+{% endblock %}

@@ -1,6 +1,7 @@
 from config import db, app
 from sqlalchemy import text
 import os
+import sqlite3
 
 def reset_db():
   print(f"Clearing contents from table Sources")
@@ -26,7 +27,7 @@ def setup_db():
   tables_in_db = tables()
   if len(tables_in_db) > 0:
     print(f"Tables exist, dropping: {', '.join(tables_in_db)}")
-    for table in tables_in_db:
+    for table in reversed(tables_in_db):
       sql = text(f"DROP TABLE {table}")
       db.session.execute(sql)
     db.session.commit()
@@ -38,8 +39,16 @@ def setup_db():
   with open(schema_path, 'r') as f:
     schema_sql = f.read().strip()
   
-  sql = text(schema_sql)
-  db.session.execute(sql)
+  statement = ""
+  for line in schema_sql.splitlines():
+    statement += line + "\n"
+    if sqlite3.complete_statement(statement):
+      db.session.execute(text(statement))
+      statement = ""
+
+  if statement.strip():
+    raise ValueError("Incomplete SQL statement in schema.sql")
+
   db.session.commit()
 
 if __name__ == "__main__":
