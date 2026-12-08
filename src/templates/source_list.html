@@ -1,11 +1,71 @@
-{% for source in sources %}
-    <div style="background-color: #b7b6b6; border-radius: 4px; margin-bottom: 1rem; padding: 1rem;">
-        {% for name, value in source.fields %}
-            <div><strong>{{ name }}:</strong> {{ value }}</div>
-        {% endfor %}
-
-        <a href="/source_removal/{{ source.id }}">Delete</a>
+{% if sources %}
+<form method="post">
+    <div class="selection-toolbar">
+        <label class="select-all-label">
+            <input type="checkbox" id="select-all">
+            Select all
+        </label>
+        <button type="button" id="unselect-all" disabled>Unselect all</button>
+        <span id="selected-count">0 / {{ sources|length }} selected</span>
+        <button type="submit" id="delete-selected" formaction="/bulk_source_removal" disabled>Delete selected</button>
     </div>
+
+    {% for source in sources %}
+        <div style="background-color: #b7b6b6; border-radius: 4px; margin-bottom: 1rem; padding: 1rem;">
+            <label class="source-select-label">
+                <input type="checkbox" class="source-checkbox" name="source_ids" value="{{ source.id }}">
+                Select source
+            </label>
+            {% for name, value in source.fields %}
+                <div><strong>{{ name }}:</strong> {{ value }}</div>
+            {% endfor %}
+
+            <a href="/source_removal/{{ source.id }}">Delete</a>
+        </div>
+    {% endfor %}
+</form>
+
+<script>
+    (function () {
+        const selectAll = document.getElementById("select-all");
+        const unselectAll = document.getElementById("unselect-all");
+        const deleteSelected = document.getElementById("delete-selected");
+        const selectedCount = document.getElementById("selected-count");
+        const checkboxes = Array.from(document.querySelectorAll(".source-checkbox"));
+
+        function updateSelectionState() {
+            const total = checkboxes.length;
+            const checked = checkboxes.filter((cb) => cb.checked).length;
+
+            selectedCount.textContent = `${checked} / ${total} selected`;
+            unselectAll.disabled = checked === 0;
+            deleteSelected.disabled = checked === 0;
+            selectAll.checked = total > 0 && checked === total;
+            selectAll.indeterminate = checked > 0 && checked < total;
+        }
+
+        selectAll.addEventListener("change", function () {
+            checkboxes.forEach((cb) => {
+                cb.checked = selectAll.checked;
+            });
+            updateSelectionState();
+        });
+
+        unselectAll.addEventListener("click", function () {
+            checkboxes.forEach((cb) => {
+                cb.checked = false;
+            });
+            updateSelectionState();
+        });
+
+        checkboxes.forEach((cb) => {
+            cb.addEventListener("change", updateSelectionState);
+        });
+
+        window.addEventListener("pageshow", updateSelectionState);
+        updateSelectionState();
+    })();
+</script>
 {% else %}
     <p>No sources yet.</p>
-{% endfor %}
+{% endif %}

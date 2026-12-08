@@ -126,3 +126,46 @@ h2 {
     width: 200px;
     height: 40px;
 }
+
+.selection-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem;
+    background-color: #f3f5f8;
+    border: 1px solid #d7dde6;
+    border-radius: 4px;
+}
+
+.select-all-label,
+.source-select-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.source-select-label {
+    margin-bottom: 0.5rem;
+}
+
+#selected-count {
+    color: #333;
+    font-size: 0.95rem;
+}
+
+.selection-toolbar button {
+    padding: 6px 12px;
+    border: 1px solid #b8c2d1;
+    border-radius: 4px;
+    background-color: white;
+    cursor: pointer;
+}
+
+.selection-toolbar button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

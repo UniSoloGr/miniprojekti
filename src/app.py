@@ -1,5 +1,5 @@
 from flask import render_template, request, redirect, flash
-from repositories.source_repository import get_sources, create_source, delete_source
+from repositories.source_repository import get_sources, create_source, delete_source, delete_sources
 from bibtex_parser import parse_bibtex_data, bibtex_entry_to_tuples
 from config import app
 from datetime import datetime
@@ -128,4 +128,43 @@ def remove_source(source_id):
         return redirect("/")
 
     delete_source(source_id)
+    return redirect("/")
+
+
+def _parse_source_ids(raw_ids: list[str]) -> list[int]:
+    """Parse unique integer source IDs from form input, ignoring invalid values."""
+    parsed_ids: list[int] = []
+    seen: set[int] = set()
+    for raw_id in raw_ids:
+        try:
+            source_id = int(raw_id)
+        except (TypeError, ValueError):
+            continue
+        if source_id not in seen:
+            seen.add(source_id)
+            parsed_ids.append(source_id)
+    return parsed_ids
+
+
+@app.route("/bulk_source_removal", methods=["POST"])
+def bulk_source_removal():
+    parsed_ids = _parse_source_ids(request.form.getlist("source_ids"))
+    existing_ids = {source.id for source in get_sources()}
+    valid_ids = [source_id for source_id in parsed_ids if source_id in existing_ids]
+
+    if not valid_ids:
+        return redirect("/")
+
+    return render_template("bulk_source_removal.html", source_ids=valid_ids)
+
+
+@app.route("/remove_sources", methods=["POST"])
+def remove_sources():
+    if "back" in request.form:
+        return redirect("/")
+
+    source_ids = _parse_source_ids(request.form.getlist("source_ids"))
+    if source_ids:
+        delete_sources(source_ids)
+
     return redirect("/")
