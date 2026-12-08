@@ -1,6 +1,6 @@
-from flask import render_template, request, redirect, flash
+from flask import Response, render_template, request, redirect, flash
 from repositories.source_repository import get_sources, create_source, delete_source, delete_sources
-from bibtex_parser import parse_bibtex_data, bibtex_entry_to_tuples
+from bibtex_parser import parse_bibtex_data, bibtex_entry_to_tuples, sources_to_bibtex
 from config import app
 from datetime import datetime
 from entities.source import Source
@@ -168,3 +168,24 @@ def remove_sources():
         delete_sources(source_ids)
 
     return redirect("/")
+
+
+@app.route("/export_sources", methods=["POST"])
+def export_sources():
+    parsed_ids = _parse_source_ids(request.form.getlist("source_ids"))
+    sources_by_id = {source.id: source for source in get_sources()}
+    selected_sources = [
+        sources_by_id[source_id]
+        for source_id in parsed_ids
+        if source_id in sources_by_id
+    ]
+
+    if not selected_sources:
+        return redirect("/")
+
+    bibtex_content = sources_to_bibtex(selected_sources)
+    return Response(
+        bibtex_content,
+        content_type="application/x-bibtex; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="references.bib"'},
+    )

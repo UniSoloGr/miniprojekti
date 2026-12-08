@@ -8,6 +8,7 @@
         <button type="button" id="unselect-all" disabled>Unselect all</button>
         <span id="selected-count">0 / {{ sources|length }} selected</span>
         <button type="submit" id="delete-selected" formaction="/bulk_source_removal" disabled>Delete selected</button>
+        <button type="submit" id="export-selected" formaction="/export_sources" disabled>Export selected</button>
     </div>
 
     {% for source in sources %}
@@ -30,6 +31,7 @@
         const selectAll = document.getElementById("select-all");
         const unselectAll = document.getElementById("unselect-all");
         const deleteSelected = document.getElementById("delete-selected");
+        const exportSelected = document.getElementById("export-selected");
         const selectedCount = document.getElementById("selected-count");
         const checkboxes = Array.from(document.querySelectorAll(".source-checkbox"));
 
@@ -40,6 +42,7 @@
             selectedCount.textContent = `${checked} / ${total} selected`;
             unselectAll.disabled = checked === 0;
             deleteSelected.disabled = checked === 0;
+            exportSelected.disabled = checked === 0;
             selectAll.checked = total > 0 && checked === total;
             selectAll.indeterminate = checked > 0 && checked < total;
         }
