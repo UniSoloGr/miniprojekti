@@ -35,5 +35,12 @@ Create Test Source
 Delete Test Source
     [Arguments]    ${title}
     Go To    ${URL}
-    Click    css=div[style*="background-color"]:has-text("Title: ${title}") a
-    Click    input[name="remove"]
+    ${exists}=    Run Keyword And Return Status
+    ...    Wait For Elements State
+    ...    css=div[style*="background-color"]:has-text("Title: ${title}") a:has-text("Delete")
+    ...    visible
+    ...    timeout=3s
+    IF    ${exists}
+        Click    css=div[style*="background-color"]:has-text("Title: ${title}") a:has-text("Delete")
+        Click    input[name="remove"]
+    END
