@@ -9,6 +9,6 @@ Homepage Should Display Search Form
     New Page    http://localhost:5001
     Get Element    .navbar
     Get Element    id=search-input
-    Get Element    button[type="submit"]
+    Get Element    button[type="submit"]:has-text("Search")
     Get Element    a[href="/new_source"]
     Close Browser
