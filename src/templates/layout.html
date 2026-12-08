@@ -8,10 +8,11 @@
     />
     <title>{% block title %}{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
   </head>
   <body>
     <nav class="navbar">
-      <div class="nav-brand">BibTex Fetcher</div>
+      <div class="nav-brand">BibTeX Vault</div>
       <form method="get" role="search" class="search-form">
           <label for="search-input">Search sources</label>
           <input
