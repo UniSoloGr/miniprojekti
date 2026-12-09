@@ -50,11 +50,6 @@ def index():
         sources = [source for source in sources if query in source.content.casefold()]
     return render_template("index.html", sources=sources, search_name=search_name)
 
-@app.route("/sources")
-def source_view():
-    sources = get_sources()
-    return render_template("source_view.html", sources=sources)
-
 @app.route("/new_source")
 def new():
     return render_template("new_source.html")
