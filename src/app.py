@@ -33,6 +33,15 @@ OPTIONAL_FIELDS_BY_TYPE = {
     "phdthesis": ("citation_key", "doi", "url"),
 }
 
+REFERENCE_TYPE_LABELS = {
+    "book": "Book",
+    "article": "Article",
+    "misc": "Misc",
+    "inproceedings": "Inproceedings",
+    "incollection": "Incollection",
+    "phdthesis": "PhD thesis",
+}
+
 FORM_CUSTOM_FIELDS_BY_TYPE = {
     "inproceedings": ("booktitle", "editor", "series", "address", "month"),
     "incollection": ("booktitle", "editor", "chapter", "series", "address", "month"),
@@ -44,11 +53,21 @@ BIBTEX_STANDARD_FIELDS = set(SOURCE_FIELDS)
 @app.route("/")
 def index():
     search_name = request.args.get("q", "").strip()
-    sources = get_sources()
+    reference_type = request.args.get("reference_type", "").strip().lower()
+    if reference_type and reference_type not in OPTIONAL_FIELDS_BY_TYPE:
+        return "Invalid reference type", 400
+
+    sources = get_sources(reference_type or None)
     if search_name:
         query = search_name.casefold()
         sources = [source for source in sources if query in source.content.casefold()]
-    return render_template("index.html", sources=sources, search_name=search_name)
+    return render_template(
+        "index.html",
+        sources=sources,
+        search_name=search_name,
+        selected_reference_type=reference_type,
+        selected_reference_type_label=REFERENCE_TYPE_LABELS.get(reference_type),
+    )
 
 @app.route("/new_source")
 def new():

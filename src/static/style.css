@@ -59,6 +59,48 @@ body {
     color: white;
 }
 
+.search-area {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.active-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: #dce5f2;
+    font-size: 12px;
+}
+
+.active-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    background-color: #253248;
+    border: 1px solid #435168;
+    border-radius: 12px;
+}
+
+.remove-active-filter,
+.clear-all-filters {
+    color: #b4c1d5;
+    text-decoration: none;
+}
+
+.remove-active-filter {
+    font-size: 16px;
+    line-height: 1;
+}
+
+.remove-active-filter:hover,
+.clear-all-filters:hover {
+    color: white;
+}
+
 #search-input {
     width: 450px;
     height: 40px;
@@ -176,4 +218,33 @@ h2 {
     color: white;
     font-size: 22px;
     cursor: pointer;
+}
+
+.filter-control {
+    position: relative;
+}
+
+.filter-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 10;
+    display: grid;
+    gap: 8px;
+    width: 190px;
+    padding: 12px;
+    color: #151d2b;
+    background: white;
+    border: 1px solid #d7dde6;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
+
+.filter-panel[hidden] {
+    display: none;
+}
+
+.filter-panel select {
+    width: 100%;
+    padding: 6px;
 }
