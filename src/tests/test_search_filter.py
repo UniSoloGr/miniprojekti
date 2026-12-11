@@ -47,14 +47,42 @@ def test_reference_type_filter_combines_with_text_search_and_can_be_cleared():
     response = client.get("/?q=searchable&reference_type=article")
 
     assert response.status_code == 200
-    assert b"The Searchable Article" in response.data
-    assert b"The Searchable Book" not in response.data
+    assert b'The <mark class="search-highlight">Searchable</mark> Article' in response.data
+    assert b'The <mark class="search-highlight">Searchable</mark> Book' not in response.data
     assert b'value="searchable"' in response.data
     assert b'value="article" selected' in response.data
 
     cleared_response = client.get("/?q=searchable")
-    assert b"The Searchable Article" in cleared_response.data
-    assert b"The Searchable Book" in cleared_response.data
+    assert b'The <mark class="search-highlight">Searchable</mark> Article' in cleared_response.data
+    assert b'The <mark class="search-highlight">Searchable</mark> Book' in cleared_response.data
+
+
+def test_search_terms_are_highlighted_case_insensitively():
+    client = _setup_client()
+
+    response = client.get("/?q=SEARCHABLE")
+
+    assert response.status_code == 200
+    assert b'The <mark class="search-highlight">Searchable</mark> Article' in response.data
+
+
+def test_search_highlighting_preserves_casefold_matches_and_escapes_source_values():
+    client = _setup_client()
+    with app_module.app.app_context():
+        create_source(
+            {
+                "reference_type": "book",
+                "citation_key": "unicode-key",
+                "title": 'Stra\u00dfe <img src=x onerror="alert(1)">',
+            }
+        )
+
+    response = client.get("/?q=STRASSE")
+
+    assert response.status_code == 200
+    assert b'<mark class="search-highlight">Stra\xc3\x9fe</mark>' in response.data
+    assert b"&lt;img" in response.data
+    assert b"<img src=x" not in response.data
 
 
 def test_unknown_reference_type_is_rejected():

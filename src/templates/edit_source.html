@@ -5,146 +5,177 @@ Edit reference
 {% endblock %}
 
 {% block body %}
-
 {% set custom_values = dict(source.custom_fields) %}
 
-<h2>Edit reference</h2>
+<main class="new-source-page">
+    <header class="new-source-heading">
+        <h1 class="new-ref-title">Edit reference</h1>
+        <p>Update details in your BibTeX library.</p>
+    </header>
 
-{% with messages = get_flashed_messages() %}
-    {% if messages %}
-        {% for message in messages %}
-            <div><strong>{{ message }}</strong></div>
-            <br><br>
-        {% endfor %}
-    {% endif %}
-{% endwith %}
+    <div class="new-source-card">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="form-messages" role="alert">
+                    {% for message in messages %}
+                        <p><strong>{{ message }}</strong></p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
 
-<form action="/edit_source/{{ source.id }}" method="post" class="new-source-form">
-    <div>
+        <form action="/edit_source/{{ source.id }}" method="post" class="new-source-form">
+            <section class="form-section" aria-labelledby="basic-information-heading">
+                <h2 id="basic-information-heading">Basic information</h2>
+                <div class="form-field reference-type-field">
+                    <label for="reference_type">Reference type</label>
+                    <select id="reference_type" name="reference_type" required>
+                        <option value="book" {% if source.reference_type == 'book' %}selected{% endif %}>Book</option>
+                        <option value="article" {% if source.reference_type == 'article' %}selected{% endif %}>Article</option>
+                        <option value="inproceedings" {% if source.reference_type == 'inproceedings' %}selected{% endif %}>Conference paper</option>
+                        <option value="incollection" {% if source.reference_type == 'incollection' %}selected{% endif %}>Book chapter</option>
+                        <option value="phdthesis" {% if source.reference_type == 'phdthesis' %}selected{% endif %}>Doctoral thesis</option>
+                        <option value="misc" {% if source.reference_type == 'misc' %}selected{% endif %}>Misc</option>
+                    </select>
+                </div>
 
-        <div class="form-field">
-            <label for="reference_type">Reference type:</label>
-            <select id="reference_type" name="reference_type" required>
-                <option value="book" {% if source.reference_type == 'book' %}selected{% endif %}>Book</option>
-                <option value="article" {% if source.reference_type == 'article' %}selected{% endif %}>Article</option>
-                <option value="inproceedings" {% if source.reference_type == 'inproceedings' %}selected{% endif %}>Conference paper</option>
-                <option value="incollection" {% if source.reference_type == 'incollection' %}selected{% endif %}>Book chapter</option>
-                <option value="phdthesis" {% if source.reference_type == 'phdthesis' %}selected{% endif %}>Doctoral thesis</option>
-                <option value="misc" {% if source.reference_type == 'misc' %}selected{% endif %}>Misc</option>
-            </select>
-        </div>
-        <br><br>
+                <div class="form-field">
+                    <label for="title">Title <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input type="text" id="title" name="title" value="{{ source.title or '' }}" required>
+                </div>
 
-        <div class="form-field">
-            <label for="title">Title:</label>
-            <input type="text" id="title" name="title" value="{{ source.title or '' }}" required>
-            <span style="color: red;">*</span>
-        </div>
-        <br><br>
+                <div class="form-field">
+                    <label for="author">Author <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input type="text" id="author" name="author" value="{{ source.author or '' }}" required>
+                </div>
 
-        <div class="form-field">
-            <label for="author">Author:</label>
-            <input type="text" id="author" name="author" value="{{ source.author or '' }}" required>
-            <span style="color: red;">*</span>
-        </div>
-        <br><br>
-
-        <div class="form-field">
-            <label for="year">Year:</label>
-            <input type="number" id="year" name="year" value="{{ source.year or '' }}" required>
-            <span style="color: red;">*</span>
-        </div>
-        <br><br>
-
-        <div class="form-field">
-            <label for="citation_key">Citation key:</label>
-            <input type="text" id="citation_key" name="citation_key"
-                   value="{{ source.citation_key or '' }}" required>
-            <span style="color: red;">*</span>
-        </div>
-        <br><br>
-
-        {% set optional_fields = [
-            ('publisher', 'Publisher', 'book inproceedings incollection misc'),
-            ('isbn', 'ISBN', 'book misc'),
-            ('journal', 'Journal', 'article misc'),
-            ('volume', 'Volume', 'article inproceedings incollection misc'),
-            ('number', 'Number', 'article inproceedings incollection misc'),
-            ('pages', 'Pages', 'article inproceedings incollection misc'),
-            ('doi', 'DOI', 'article inproceedings incollection phdthesis misc'),
-            ('url', 'URL', 'article inproceedings incollection phdthesis misc')
-        ] %}
-
-        {% for field, label, reference_types in optional_fields %}
-            <div class="form-field typed-field removable-field"
-                 data-field="{{ field }}"
-                 data-reference-types="{{ reference_types }}">
-                <label for="{{ field }}">{{ label }}:</label>
-                <input type="text" id="{{ field }}" name="{{ field }}"
-                       value="{{ source|attr(field) or '' }}">
-                <button type="button" class="remove-field">Remove</button>
-                <br><br>
-            </div>
-        {% endfor %}
-
-        {% set type_specific_fields = [
-            ('booktitle', 'Book or proceedings title', 'inproceedings incollection'),
-            ('editor', 'Editor', 'inproceedings incollection'),
-            ('series', 'Series', 'inproceedings incollection'),
-            ('address', 'Address', 'inproceedings incollection phdthesis'),
-            ('month', 'Month', 'inproceedings incollection phdthesis'),
-            ('chapter', 'Chapter', 'incollection'),
-            ('school', 'School', 'phdthesis'),
-            ('thesis_type', 'Thesis type', 'phdthesis')
-        ] %}
-
-        {% for field, label, reference_types in type_specific_fields %}
-            <div class="form-field typed-field removable-field"
-                 data-field="type_field_{{ field }}"
-                 data-reference-types="{{ reference_types }}">
-                <label for="type_field_{{ field }}">{{ label }}:</label>
-                <input type="text"
-                       id="type_field_{{ field }}"
-                       name="type_field_{{ field }}"
-                       value="{{ custom_values.get(field, '') }}">
-                <button type="button" class="remove-field">Remove</button>
-                <br><br>
-            </div>
-        {% endfor %}
-
-        <h3>Additional fields</h3>
-
-        <div id="custom-fields">
-            {% set known_fields = [
-                'booktitle', 'editor', 'series', 'address',
-                'month', 'chapter', 'school', 'thesis_type'
-            ] %}
-
-            {% for field_name, field_value in source.custom_fields %}
-                {% if field_name not in known_fields %}
-                    <div class="custom-field">
-                        <input type="text" name="custom_field_names[]" placeholder="Field name" value="{{ field_name }}" required>:
-
-                        <input type="text" name="custom_field_values[]" value="{{ field_value }}" required>
-
-                        <button type="button" class="remove-field">Remove</button>
+                <div class="form-field-pair">
+                    <div class="form-field">
+                        <label for="year">Year <span class="required-mark" aria-hidden="true">*</span></label>
+                        <input type="number" id="year" name="year" value="{{ source.year or '' }}" required>
                     </div>
-                {% endif %}
-            {% endfor %}
-        </div>
+                    <div class="form-field">
+                        <label for="citation_key">Citation key <span class="required-mark" aria-hidden="true">*</span></label>
+                        <input type="text" id="citation_key" name="citation_key"
+                               value="{{ source.citation_key or '' }}" required>
+                    </div>
+                </div>
+            </section>
 
-        <button type="button" id="add-field">+ Add custom field</button>
-        <br><br>
+            <section class="form-section" aria-labelledby="optional-details-heading">
+                <h2 id="optional-details-heading">Optional details</h2>
+                <div class="optional-fields-grid">
+                    {% set optional_fields = [
+                        ('publisher', 'Publisher', 'book inproceedings incollection misc'),
+                        ('isbn', 'ISBN', 'book misc'),
+                        ('journal', 'Journal', 'article misc'),
+                        ('volume', 'Volume', 'article inproceedings incollection misc'),
+                        ('number', 'Number', 'article inproceedings incollection misc'),
+                        ('pages', 'Pages', 'article inproceedings incollection misc'),
+                        ('doi', 'DOI', 'article inproceedings incollection phdthesis misc'),
+                        ('url', 'URL', 'article inproceedings incollection phdthesis misc')
+                    ] %}
+                    {% for field, label, reference_types in optional_fields %}
+                        <div class="form-field typed-field removable-field"
+                             data-field="{{ field }}"
+                             data-reference-types="{{ reference_types }}">
+                            <label for="{{ field }}">{{ label }}</label>
+                            <div class="input-with-action">
+                                <input type="text" id="{{ field }}" name="{{ field }}"
+                                       value="{{ source|attr(field) or '' }}">
+                                <button type="button" class="remove-field icon-button"
+                                        aria-label="Remove {{ label }}" title="Remove {{ label }}">
+                                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
 
+                    {% set type_specific_fields = [
+                        ('booktitle', 'Book or proceedings title', 'inproceedings incollection'),
+                        ('editor', 'Editor', 'inproceedings incollection'),
+                        ('series', 'Series', 'inproceedings incollection'),
+                        ('address', 'Address', 'inproceedings incollection phdthesis'),
+                        ('month', 'Month', 'inproceedings incollection phdthesis'),
+                        ('chapter', 'Chapter', 'incollection'),
+                        ('school', 'School', 'phdthesis'),
+                        ('thesis_type', 'Thesis type', 'phdthesis')
+                    ] %}
+                    {% for field, label, reference_types in type_specific_fields %}
+                        <div class="form-field typed-field removable-field"
+                             data-field="type_field_{{ field }}"
+                             data-reference-types="{{ reference_types }}">
+                            <label for="type_field_{{ field }}">{{ label }}</label>
+                            <div class="input-with-action">
+                                <input type="text" id="type_field_{{ field }}" name="type_field_{{ field }}"
+                                       value="{{ custom_values.get(field, '') }}">
+                                <button type="button" class="remove-field icon-button"
+                                        aria-label="Remove {{ label }}" title="Remove {{ label }}">
+                                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="form-section additional-fields-section" aria-labelledby="additional-fields-heading">
+                <div class="section-heading-row">
+                    <div>
+                        <h2 id="additional-fields-heading">Additional fields</h2>
+                        <p>Add any extra BibTeX fields you need.</p>
+                    </div>
+                    <button type="button" id="add-field" class="secondary-button add-custom-field">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                        Add field
+                    </button>
+                </div>
+
+                {% set known_fields = [
+                    'booktitle', 'editor', 'series', 'address',
+                    'month', 'chapter', 'school', 'thesis_type'
+                ] %}
+                <div id="custom-fields">
+                    {% set custom_field_number = namespace(value=0) %}
+                    {% for field_name, field_value in source.custom_fields %}
+                        {% if field_name not in known_fields %}
+                            {% set custom_field_number.value = custom_field_number.value + 1 %}
+                            <div class="custom-field">
+                                <div class="form-field">
+                                    <label for="custom-field-name-{{ custom_field_number.value }}">Field name</label>
+                                    <input type="text" id="custom-field-name-{{ custom_field_number.value }}"
+                                           name="custom_field_names[]" placeholder="e.g. keywords"
+                                           value="{{ field_name }}" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="custom-field-value-{{ custom_field_number.value }}">Value</label>
+                                    <input type="text" id="custom-field-value-{{ custom_field_number.value }}"
+                                           name="custom_field_values[]" value="{{ field_value }}" required>
+                                </div>
+                                <button type="button" class="remove-field icon-button"
+                                        aria-label="Remove additional field" title="Remove field">
+                                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </section>
+
+            <div class="form-actions">
+                <button type="submit" class="primary-button">Update reference</button>
+                <button type="submit" name="back" value="true" formnovalidate class="secondary-button">
+                    Cancel
+                </button>
+            </div>
+        </form>
     </div>
-
-    <button type="submit">Update reference</button>
-    <button type="submit" name="back" value="true" formnovalidate>Cancel</button>
-</form>
+</main>
 
 <script>
     const addButton = document.getElementById("add-field");
     const customFields = document.getElementById("custom-fields");
+    let customFieldNumber = customFields.querySelectorAll(".custom-field").length;
 
     function bindRemoveButton(field) {
         field.querySelector(".remove-field").addEventListener("click", function() {
@@ -170,23 +201,26 @@ Edit reference
     addButton.addEventListener("click", function() {
         const field = document.createElement("div");
         field.className = "custom-field";
-
+        const fieldNumber = ++customFieldNumber;
         field.innerHTML = `
-            <input type="text"
-                   name="custom_field_names[]"
-                   placeholder="Field name"
-                   required>:
-
-            <input type="text"
-                   name="custom_field_values[]"
-                   required>
-
-            <button type="button" class="remove-field">Remove</button>
+            <div class="form-field">
+                <label for="custom-field-name-${fieldNumber}">Field name</label>
+                <input type="text" id="custom-field-name-${fieldNumber}"
+                       name="custom_field_names[]" placeholder="e.g. keywords" required>
+            </div>
+            <div class="form-field">
+                <label for="custom-field-value-${fieldNumber}">Value</label>
+                <input type="text" id="custom-field-value-${fieldNumber}"
+                       name="custom_field_values[]" required>
+            </div>
+            <button type="button" class="remove-field icon-button"
+                    aria-label="Remove additional field" title="Remove field">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
         `;
 
         bindRemoveButton(field);
         customFields.appendChild(field);
     });
 </script>
-
 {% endblock %}

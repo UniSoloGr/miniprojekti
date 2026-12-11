@@ -18,7 +18,8 @@
                 Select source
             </label>
             {% for name, value in source.fields %}
-                <div><strong>{{ name }}:</strong> {{ value }}</div>
+                <div><strong>{{ name|highlight_search(search_name) }}:</strong>
+                    {{ value|highlight_search(search_name) }}</div>
             {% endfor %}
 
             <a href="/source_removal/{{ source.id }}">Delete</a>

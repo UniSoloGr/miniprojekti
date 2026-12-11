@@ -4,6 +4,7 @@ from bibtex_parser import parse_bibtex_data, sources_to_bibtex
 from config import app, db
 from datetime import datetime
 from sqlalchemy.exc import IntegrityError
+from markupsafe import Markup, escape
 
 SOURCE_FIELDS = (
     "citation_key",
@@ -49,6 +50,52 @@ FORM_CUSTOM_FIELDS_BY_TYPE = {
 }
 
 BIBTEX_STANDARD_FIELDS = set(SOURCE_FIELDS)
+
+
+def highlight_search_term(value, search_term):
+    text = str(value)
+    query = str(search_term or "").casefold()
+    if not query:
+        return escape(text)
+
+    folded_parts = []
+    source_positions = []
+    for source_index, character in enumerate(text):
+        folded_character = character.casefold()
+        folded_parts.append(folded_character)
+        source_positions.extend([source_index] * len(folded_character))
+
+    folded_text = "".join(folded_parts)
+    matches = []
+    position = 0
+    while (position := folded_text.find(query, position)) != -1:
+        start = source_positions[position]
+        end = source_positions[position + len(query) - 1] + 1
+        if matches and start < matches[-1][1]:
+            position += 1
+            continue
+        matches.append((start, end))
+        position += len(query)
+
+    if not matches:
+        return escape(text)
+
+    highlighted = []
+    last_end = 0
+    for start, end in matches:
+        highlighted.extend((
+            escape(text[last_end:start]),
+            Markup('<mark class="search-highlight">'),
+            escape(text[start:end]),
+            Markup("</mark>"),
+        ))
+        last_end = end
+    highlighted.append(escape(text[last_end:]))
+    return Markup("").join(highlighted)
+
+
+app.add_template_filter(highlight_search_term, "highlight_search")
+
 
 @app.route("/")
 def index():
