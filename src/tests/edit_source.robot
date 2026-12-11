@@ -9,7 +9,7 @@ Edit Source Page Should Open
     ${title}=    Set Variable    Edit Page Test ${stamp}
     Create Test Source    ${title}
     Click    css=div[style*="background-color"]:has-text("Title: ${title}") a:has-text("Edit")
-    Get Text    h2    ==    Edit reference
+    Get Text    h1    ==    Edit reference
     Get Attribute    input[name="title"]    value    ==    ${title}
     [Teardown]    Delete Test Source    ${title}
 

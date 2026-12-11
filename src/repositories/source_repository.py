@@ -20,9 +20,14 @@ SOURCE_COLUMNS = (
 )
 
 
-def get_sources():
+def get_sources(reference_type=None):
     columns = ", ".join(SOURCE_COLUMNS)
-    rows = db.session.execute(text(f"SELECT id, {columns} FROM Sources")).mappings().all()
+    query = f"SELECT id, {columns} FROM Sources"
+    parameters = {}
+    if reference_type is not None:
+        query += " WHERE reference_type = :reference_type"
+        parameters["reference_type"] = reference_type
+    rows = db.session.execute(text(query), parameters).mappings().all()
     custom_fields = {}
 
     for row in db.session.execute(

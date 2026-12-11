@@ -14,20 +14,73 @@
   <body>
     <nav class="navbar">
       <div class="nav-brand">BibTeX Vault</div>
-      <form method="get" role="search" class="search-form">
+      <div class="search-area">
+        <form method="get" role="search" class="search-form">
           <label for="search-input">Search sources</label>
           <input
             type="search"
             id="search-input"
             name="q"
             placeholder="Search..."
-            required
+            value="{{ search_name|default('') }}"
           />
-          <button type="button" class="filter-button" aria-label="Filter">
-              <i class="bi bi-funnel"></i>
-          </button>
+          <div class="filter-control">
+            <button
+              type="button"
+              class="filter-button"
+              id="filter-button"
+              aria-label="Filter"
+              aria-expanded="false"
+              aria-controls="reference-filter-panel"
+            >
+                <i class="bi bi-funnel"></i>
+            </button>
+            <div class="filter-panel" id="reference-filter-panel" hidden>
+              <label for="reference-type-filter">Reference type</label>
+              <select id="reference-type-filter" name="reference_type">
+                <option value="" {% if not selected_reference_type|default('') %}selected{% endif %}>All types</option>
+                <option value="book" {% if selected_reference_type|default('') == 'book' %}selected{% endif %}>Book</option>
+                <option value="article" {% if selected_reference_type|default('') == 'article' %}selected{% endif %}>Article</option>
+                <option value="misc" {% if selected_reference_type|default('') == 'misc' %}selected{% endif %}>Misc</option>
+                <option value="inproceedings" {% if selected_reference_type|default('') == 'inproceedings' %}selected{% endif %}>Inproceedings</option>
+                <option value="incollection" {% if selected_reference_type|default('') == 'incollection' %}selected{% endif %}>Incollection</option>
+                <option value="phdthesis" {% if selected_reference_type|default('') == 'phdthesis' %}selected{% endif %}>PhD thesis</option>
+              </select>
+              <a href="{{ url_for('index', q=search_name) if search_name|default('') else url_for('index') }}">Clear filter</a>
+            </div>
+          </div>
           <button type="submit">Search</button>
-      </form>
+        </form>
+        {% if search_name|default('') or selected_reference_type|default('') %}
+          <div class="active-filters" aria-label="Active search filters">
+            {% if search_name|default('') %}
+              <span class="active-filter">
+                Search: "{{ search_name }}"
+                <a
+                  class="remove-active-filter"
+                  href="{{ url_for('index', reference_type=selected_reference_type) if selected_reference_type else url_for('index') }}"
+                  aria-label="Remove search term"
+                  title="Remove search term"
+                >&times;</a>
+              </span>
+            {% endif %}
+            {% if selected_reference_type|default('') %}
+              <span class="active-filter">
+                Type: {{ selected_reference_type_label }}
+                <a
+                  class="remove-active-filter"
+                  href="{{ url_for('index', q=search_name) if search_name else url_for('index') }}"
+                  aria-label="Remove reference type filter"
+                  title="Remove reference type filter"
+                >&times;</a>
+              </span>
+            {% endif %}
+            {% if search_name and selected_reference_type %}
+              <a class="clear-all-filters" href="{{ url_for('index') }}">Clear all</a>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
 
       <ul class="nav-links">
           <li><a href="/">Home</a></li>
@@ -35,5 +88,31 @@
       </ul>
     </nav>
     {% block body %}{% endblock %}
+    <script>
+      (function () {
+        const filterButton = document.getElementById("filter-button");
+        const filterPanel = document.getElementById("reference-filter-panel");
+
+        filterButton.addEventListener("click", function () {
+          const isExpanded = filterButton.getAttribute("aria-expanded") === "true";
+          filterButton.setAttribute("aria-expanded", String(!isExpanded));
+          filterPanel.hidden = isExpanded;
+        });
+
+        document.addEventListener("click", function (event) {
+          if (!filterButton.contains(event.target) && !filterPanel.contains(event.target)) {
+            filterPanel.hidden = true;
+            filterButton.setAttribute("aria-expanded", "false");
+          }
+        });
+
+        document.addEventListener("keydown", function (event) {
+          if (event.key === "Escape") {
+            filterPanel.hidden = true;
+            filterButton.setAttribute("aria-expanded", "false");
+          }
+        });
+      })();
+    </script>
   </body>
 </html>

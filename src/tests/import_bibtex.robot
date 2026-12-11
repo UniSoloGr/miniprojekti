@@ -12,8 +12,8 @@ User Can Import BibTeX File Through Browser Picker
     Create File    ${bib_path}    @book{study${stamp}, author = {Ada Lovelace}, title = {${title}}, year = {1843}}
 
     Go To    ${URL}/new_source
-    Get Text    id=import-bibtex-button    ==    Import .bibtex
-    Get Element Count    form[action="/import_source"] button    ==    1
+    Get Text    id=import-bibtex-button    ==    Import BibTeX
+    Get Element Count    form[action="/import_source"] input[name="bibtex_file"]    ==    1
     Upload File By Selector    input[name="bibtex_file"]    ${bib_path}
 
     Get Text    body    contains    ${title}
